@@ -10,4 +10,4 @@ while getopts 'i' OPTION; do
 	esac
 done
 echo "successfully installed Enhanced-Lip-Reading at $(pwd)"
-./env/bin/python manage.py runserver &
+./env/bin/python scripts/manage.py runserver &

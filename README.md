@@ -36,6 +36,6 @@ There are two methods to get the dependencies installed
 2.3 run command `pip install -r requirements.txt`  
   
 Once the dependencies have been installed, the server can be started  
-3. run command `python manage.py runserver`  
+3. run command `python scripts/manage.py runserver`  
 4. After the server is up and running open up your web browser and navigate to `http://localhost:8000` or `http://127.0.0.1:8000`  
  
