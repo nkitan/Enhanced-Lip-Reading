@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ERRORS=0
+fail() { printf 'ERROR: %s\n' "$1" >&2; ERRORS=$((ERRORS + 1)); }
+
+# Check docs YAML frontmatter
+REQUIRED_KEYS=(title description status owner updated tags source_of_truth_for)
+for doc in "$ROOT_DIR"/docs/*.md; do
+  rel="${doc#"$ROOT_DIR"/}"
+  [ "$(head -n 1 "$doc")" = "---" ] || { fail "$rel missing YAML frontmatter"; continue; }
+  fm="$(awk 'NR==1{next} /^---$/{exit} {print}' "$doc")"
+  for key in "${REQUIRED_KEYS[@]}"; do
+    printf '%s\n' "$fm" | grep -qE "^${key}:[[:space:]]*.+" || fail "$rel missing key: $key"
+  done
+done
+
+# Check verify script & any new scripts
+for script in "$ROOT_DIR"/scripts/*.sh; do
+  [ -x "$script" ] || fail "${script#"$ROOT_DIR"/} is not executable"
+  bash -n "$script" || fail "${script#"$ROOT_DIR"/} failed bash -n"
+done
+
+# Syntax-check lip_reader_core and tests
+python3 -m compileall -q "$ROOT_DIR/lip_reader_core" "$ROOT_DIR/tests" || fail "Python compileall failed"
+
+[ "$ERRORS" -eq 0 ] || exit 1
+printf 'OK: verified Enhanced-Lip-Reading docs, scripts, and Python core.\n'
