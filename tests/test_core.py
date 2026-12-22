@@ -7,10 +7,14 @@ from pathlib import Path
 from lip_reader_core import (
     InferenceConfig,
     character_error_rate,
+    collapse_repeats,
     is_supported_video,
     levenshtein_distance,
     normalize_transcript,
+    resolve_vsr_model,
     safe_resolve_child,
+    smooth_predictions,
+    top_k_confidence,
     word_error_rate,
 )
 
@@ -46,6 +50,24 @@ class LipReaderCoreTests(unittest.TestCase):
         self.assertTrue(is_supported_video(Path("clip.MP4")))
         self.assertFalse(is_supported_video(Path("script.py")))
         self.assertEqual(normalize_transcript("  Hello,   WORLD!! "), "hello world")
+
+    def test_sota_vsr_model_registry(self) -> None:
+        spec = resolve_vsr_model()
+        self.assertEqual(spec.key, "auto-avsr")
+        vallr = resolve_vsr_model("vallr")
+        self.assertEqual(vallr.family, "VALLR")
+        with self.assertRaises(ValueError):
+            resolve_vsr_model("nonexistent-model")
+
+    def test_decoding_and_temporal_smoothing(self) -> None:
+        self.assertEqual(
+            collapse_repeats(["h", "h", "<blank>", "h", "i", "i"]),
+            ["h", "h", "i"],
+        )
+        smoothed = smooth_predictions(["hello", "hello", "help", "hello", "hello"], window=3, min_votes=2)
+        self.assertEqual(smoothed[-1], "hello")
+        top = top_k_confidence(["a", "b", "c"], [0.2, 0.7, 0.1], k=2)
+        self.assertEqual(top, [("b", 0.7), ("a", 0.2)])
 
 
 if __name__ == "__main__":
