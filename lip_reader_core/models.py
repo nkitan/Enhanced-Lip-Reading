@@ -65,11 +65,23 @@ DEFAULT_VSR_MODEL_KEY = "auto-avsr"
 
 def resolve_vsr_model(key: str | None = None) -> VsrModelSpec:
     """Return the requested VSR model spec, defaulting to Auto-AVSR."""
-    if not key:
+    if key is None:
         return SOTA_VSR_MODELS[DEFAULT_VSR_MODEL_KEY]
+    if not isinstance(key, str):
+        raise ValueError("model key must be a string")
     normalized = key.strip().lower()
+    if not normalized:
+        return SOTA_VSR_MODELS[DEFAULT_VSR_MODEL_KEY]
     if normalized not in SOTA_VSR_MODELS:
         raise ValueError(
             f"Unsupported VSR model '{key}'. Available: {', '.join(sorted(SOTA_VSR_MODELS))}"
         )
     return SOTA_VSR_MODELS[normalized]
+
+
+def list_vsr_models(*, recommended_only: bool = False) -> list[VsrModelSpec]:
+    """Return VSR model specs sorted by key, optionally filtered to recommended ones."""
+    specs = sorted(SOTA_VSR_MODELS.values(), key=lambda spec: spec.key)
+    if recommended_only:
+        return [spec for spec in specs if spec.recommended]
+    return specs

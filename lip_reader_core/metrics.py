@@ -39,3 +39,22 @@ def character_error_rate(reference: str, hypothesis: str) -> float:
     if not ref_chars:
         return 0.0 if not hyp_chars else 1.0
     return levenshtein_distance(ref_chars, hyp_chars) / len(ref_chars)
+
+
+def corpus_word_error_rate(
+    references: Sequence[str],
+    hypotheses: Sequence[str],
+) -> float:
+    """Compute micro-averaged WER across aligned reference/hypothesis pairs."""
+    if len(references) != len(hypotheses):
+        raise ValueError("references and hypotheses must have equal length")
+    total_edits = 0
+    total_words = 0
+    for reference, hypothesis in zip(references, hypotheses, strict=True):
+        ref_words = reference.lower().split()
+        hyp_words = hypothesis.lower().split()
+        total_words += len(ref_words)
+        total_edits += levenshtein_distance(ref_words, hyp_words)
+    if total_words == 0:
+        return 0.0 if total_edits == 0 else 1.0
+    return total_edits / total_words
