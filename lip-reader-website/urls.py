@@ -10,13 +10,26 @@ from search import views as search_views
 from cam_app import views as live, camera
 from cam_app2 import views as upload
 from lip_reader_ai import prediction
-from django.http import StreamingHttpResponse, HttpResponse
+from lip_reader_core import safe_resolve_child
+from django.http import StreamingHttpResponse, HttpResponse, JsonResponse
 from django.conf import settings
 from django.conf.urls.static import static
 from pathlib import Path
 import json
 
-deviceCamera = camera.VideoCamera();
+BASE_DIR = Path(settings.BASE_DIR)
+deviceCamera = camera.VideoCamera()
+
+
+def get_word_list(request, wordsListFileName):
+    try:
+        path = safe_resolve_child(BASE_DIR / 'lip_reader_ai' / 'labels', wordsListFileName)
+    except ValueError as exc:
+        return JsonResponse({'error': str(exc)}, status=400)
+    if not path.is_file():
+        return JsonResponse({'error': 'word list not found'}, status=404)
+    return HttpResponse(path.read_text())
+
 
 urlpatterns = [
     path('django-admin/', admin.site.urls),
@@ -32,7 +45,7 @@ urlpatterns = [
     path('get_model_info', lambda r: HttpResponse(json.dumps(Path('lip_reader_ai/models/model_config.json').read_text()))),
     path('take_snippet/', lambda r: HttpResponse(deviceCamera.createVideoSnippet()), name='take_snippet'),
 
-    re_path(r'^get_word_list/(?P<wordsListFileName>[0-9A-Za-z\.\/_-]+)', lambda r, wordsListFileName: HttpResponse(Path('lipreading/labels/' + wordsListFileName).read_text())),
+    re_path(r'^get_word_list/(?P<wordsListFileName>[0-9A-Za-z._-]+)$', get_word_list, name='get_word_list'),
     re_path(r'^predict_video/(?P<puType>[0-9])/(?P<numClasses>[0-9]+)/(?P<modelPath>[0-9A-Za-z\._-]+)/(?P<configPath>[0-9A-Za-z\._-]+)/(?P<wordListPath>[0-9A-Za-z\._-]+)/(?P<videoPath>[0-9A-Za-z\.\/_-]+)/$', lambda r, puType, numClasses, modelPath, configPath, wordListPath, videoPath: prediction.getPrediction(r, puType, numClasses, modelPath, configPath, wordListPath, videoPath), name='predict_video'),
     path('', include(wagtail_urls))
 ]

@@ -3,7 +3,7 @@ title: Contributing to Enhanced-Lip-Reading
 description: Local development setup, offline tests, and commit standards.
 status: accepted
 owner: nkitan
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [contributing, python, testing]
 source_of_truth_for: contributor-workflow
 ---
